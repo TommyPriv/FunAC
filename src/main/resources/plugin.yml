@@ -1,0 +1,17 @@
+name: FunAC
+version: 1.0.0
+main: de.funsmp.funac.FunAC
+api-version: '26.4.1'
+authors: [FunSMP]
+description: Conservative anti-cheat with Geyser/Floodgate-aware exemptions.
+commands:
+  funac:
+    description: FunAC administration and status
+    usage: /funac [reload|status]
+permissions:
+  funac.admin:
+    default: op
+  funac.alerts:
+    default: op
+  funac.bypass:
+    default: op
