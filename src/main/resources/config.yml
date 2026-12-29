@@ -47,3 +47,19 @@ anti-xray:
 storage:
   keep-violations-in-memory: true
   max-history-per-player: 100
+
+# Staff audit features
+command-history:
+  enabled: true
+  # Commands that may contain passwords, tokens or private authentication data are never stored.
+  ignored-commands:
+    - login
+    - l
+    - register
+    - reg
+    - changepassword
+    - password
+    - 2fa
+    - otp
+    - commandhistory
+    - playerinfo
