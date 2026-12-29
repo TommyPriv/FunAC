@@ -175,8 +175,20 @@ public final class FunAC extends JavaPlugin implements Listener {
             if(accounts.isEmpty()) { sender.sendMessage("§cKeine gespeicherte IP-Zuordnung für "+name+"."); return; }
             sender.sendMessage("§bFun§3AC §8» §fAccount-Verbindungen für §b"+name+"§f:");
             int shown=0;
-            for(var account:accounts) if(!account.name().equalsIgnoreCase(name)) { sender.sendMessage("§7- §f"+account.name()+" §8(zuletzt: "+TIME.format(Instant.ofEpochMilli(account.lastSeen()))+")"); shown++; }
+            for (var account : accounts) {
+                if (account.name().equalsIgnoreCase(name)) continue;
+                String accountName = account.name();
+                boolean banned = Bukkit.getBanList(org.bukkit.BanList.Type.NAME).isBanned(accountName);
+                boolean suspicious = getConfig().getStringList("player-info.suspicious-accounts").stream()
+                        .anyMatch(entry -> entry.equalsIgnoreCase(accountName));
+                String color = banned ? "§c" : suspicious ? "§e" : "§7";
+                String status = banned ? "§c[GE BANNT]" : suspicious ? "§e[VERDÄCHTIG]" : "§7[NORMAL]";
+                sender.sendMessage(color + "- " + accountName + " " + status
+                        + " §8(zuletzt: " + TIME.format(Instant.ofEpochMilli(account.lastSeen())) + ")");
+                shown++;
+            }
             if(shown==0) sender.sendMessage("§7Keine weiteren Accounts mit derselben gespeicherten IP gefunden.");
+            sender.sendMessage("§cRot = gebannt §8| §eGelb = manuell als verdächtig markiert §8| §7Grau = normal");
             sender.sendMessage("§8IP-Adressen werden weder angezeigt noch im Klartext gespeichert.");
         } catch(SQLException ex) { sender.sendMessage("§cSpielerdaten konnten nicht geladen werden."); getLogger().warning(ex.getMessage()); }
     }
