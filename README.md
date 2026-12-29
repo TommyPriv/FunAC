@@ -64,3 +64,11 @@ Paper Anti-Xray is the part that makes ores appear as ordinary stone/deepslate t
 
 ## Safety
 No automatic punishment is implemented. A violation is a suspicion signal, not proof. Test with real latency, knockback, elytra, vehicles, liquids, and both client types before tightening thresholds.
+
+## Staff audit commands
+
+- `/playerinfo <name>` — lists known accounts that have connected using the same IP address. IP addresses are never displayed or stored in plaintext; the plugin stores a salted SHA-256 fingerprint only. This is an indicator, not proof that accounts belong to the same person (shared households, schools, VPNs and mobile networks can share addresses).
+- `/commandhistory <name> [page]` — shows 10 recorded commands per page, newest first, with local server time. Up to 5,000 commands per player are retained.
+- Permissions: `funac.playerinfo` and `funac.commandhistory` (both OP by default).
+- Commands listed in `command-history.ignored-commands` are excluded to avoid collecting login credentials. Add any authentication/plugin command used on your server to this list before enabling history.
+- Data files: `plugins/FunAC/audit.db` and `ip-salt.key`. Keep both private and back them up together. Deleting the salt prevents old IP fingerprints from being compared.
