@@ -63,3 +63,9 @@ command-history:
     - otp
     - commandhistory
     - playerinfo
+
+# Playerinfo account classification
+player-info:
+  # Accounts in this list are shown yellow unless the account is banned (red has priority).
+  # Use exact Minecraft account names; matching is case-insensitive.
+  suspicious-accounts: []
