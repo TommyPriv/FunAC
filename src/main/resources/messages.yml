@@ -1,0 +1,6 @@
+prefix: "<white>Fun</white><aqua>AC</aqua> <dark_gray>»</dark_gray> <white>"
+no-permission: "<red>Dazu hast du keine Berechtigung.</red>"
+usage: "<gray>Verwendung: /funac [reload|status]</gray>"
+reloaded: "<green>Konfiguration neu geladen.</green>"
+status: "<gray>FunAC aktiv. Checks melden Verdachtsfälle; automatische Strafen sind deaktiviert.</gray>"
+alert: "<yellow>{player}</yellow> <gray>möglicher Verstoß:</gray> <aqua>{check}</aqua> <gray>(VL {vl}, Ping {ping}ms, Welt {world})</gray>"
