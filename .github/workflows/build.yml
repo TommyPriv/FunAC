@@ -1,0 +1,23 @@
+name: Build FunAC
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - name: Build
+        run: mvn -B clean verify
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FunAC
+          path: target/FunAC.jar
+          if-no-files-found: error
+          retention-days: 14
