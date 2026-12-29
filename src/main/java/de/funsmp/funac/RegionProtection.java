@@ -10,6 +10,8 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.block.BlockExplodeEvent;
+import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
@@ -88,6 +90,16 @@ public final class RegionProtection implements Listener {
             event.setCancelled(true);
             event.getPlayer().sendMessage("§cIn diesem Bereich darfst du nichts platzieren.");
         }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onBlockExplosion(BlockExplodeEvent event) {
+        event.blockList().removeIf(block -> protectedAt(block.getLocation()));
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onEntityExplosion(EntityExplodeEvent event) {
+        event.blockList().removeIf(block -> protectedAt(block.getLocation()));
     }
 
     @EventHandler(ignoreCancelled = true)
