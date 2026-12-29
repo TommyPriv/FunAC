@@ -35,6 +35,7 @@ public final class FunAC extends JavaPlugin implements Listener {
     private final Map<UUID, Location> lastSafe = new ConcurrentHashMap<>();
     private String prefix;
     private AuditStorage storage;
+    private RegionProtection regionProtection;
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm:ss").withZone(ZoneId.systemDefault());
 
     @Override public void onEnable() {
@@ -47,6 +48,8 @@ public final class FunAC extends JavaPlugin implements Listener {
             try { storage.recordJoin(online); }
             catch (SQLException ex) { getLogger().warning("Online-Spieler konnte nicht initial gespeichert werden: " + ex.getMessage()); }
         }
+        regionProtection = new RegionProtection(this);
+        Bukkit.getPluginManager().registerEvents(regionProtection, this);
         Bukkit.getPluginManager().registerEvents(this, this);
         getLogger().info("FunAC aktiviert. Es werden keine automatischen Strafen ausgeführt.");
     }
@@ -206,6 +209,37 @@ public final class FunAC extends JavaPlugin implements Listener {
     }
 
     @Override public boolean onCommand(CommandSender sender,Command command,String label,String[] args) {
+        if (command.getName().equalsIgnoreCase("protect") || command.getName().equalsIgnoreCase("setwall")) {
+            if (!sender.hasPermission("funac.admin")) {
+                sender.sendMessage("§cDazu hast du keine Berechtigung.");
+                return true;
+            }
+            if (!(sender instanceof Player player)) {
+                sender.sendMessage("§cDieser Befehl kann nur ingame verwendet werden.");
+                return true;
+            }
+            if (args.length != 2) {
+                sender.sendMessage("§7Verwendung: /" + command.getName() + " <x,y,z> <x,y,z>");
+                return true;
+            }
+            try {
+                Location first = RegionProtection.parseCoordinate(player, args[0]);
+                Location second = RegionProtection.parseCoordinate(player, args[1]);
+                if (command.getName().equalsIgnoreCase("protect")) {
+                    regionProtection.addProtection(first, second);
+                    sender.sendMessage("§aSchutzbereich gespeichert. Abbau, Platzieren und Schaden sind dort gesperrt; Türen bleiben benutzbar, Falltüren nicht.");
+                } else {
+                    regionProtection.addWall(first, second);
+                    sender.sendMessage("§aUnsichtbare Wand gespeichert. Spieler können den markierten Bereich nicht betreten.");
+                }
+            } catch (IllegalArgumentException ex) {
+                sender.sendMessage("§c" + ex.getMessage());
+            } catch (java.io.IOException ex) {
+                sender.sendMessage("§cRegion konnte nicht gespeichert werden.");
+                getLogger().warning("Region konnte nicht gespeichert werden: " + ex.getMessage());
+            }
+            return true;
+        }
         if(command.getName().equalsIgnoreCase("playerinfo")) {
             if(!sender.hasPermission("funac.playerinfo")) { sender.sendMessage("§cDazu hast du keine Berechtigung."); return true; }
             if(args.length!=1) { sender.sendMessage("§7Verwendung: /playerinfo <Name>"); return true; }
