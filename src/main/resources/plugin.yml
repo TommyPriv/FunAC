@@ -15,3 +15,18 @@ permissions:
     default: op
   funac.bypass:
     default: op
+
+  playerinfo:
+    description: Shows accounts that share a saved IP fingerprint
+    usage: /playerinfo <name>
+    permission: funac.playerinfo
+  commandhistory:
+    description: Shows a player's command history
+    usage: /commandhistory <name> [page]
+    permission: funac.commandhistory
+
+permissions:
+  funac.playerinfo:
+    default: op
+  funac.commandhistory:
+    default: op
