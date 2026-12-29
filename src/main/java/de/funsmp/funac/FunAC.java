@@ -43,6 +43,10 @@ public final class FunAC extends JavaPlugin implements Listener {
         loadMessages();
         try { storage = new AuditStorage(getDataFolder().toPath()); }
         catch (Exception ex) { getLogger().severe("Audit-Datenbank konnte nicht geöffnet werden: " + ex.getMessage()); getServer().getPluginManager().disablePlugin(this); return; }
+        for (Player online : Bukkit.getOnlinePlayers()) {
+            try { storage.recordJoin(online); }
+            catch (SQLException ex) { getLogger().warning("Online-Spieler konnte nicht initial gespeichert werden: " + ex.getMessage()); }
+        }
         Bukkit.getPluginManager().registerEvents(this, this);
         getLogger().info("FunAC aktiviert. Es werden keine automatischen Strafen ausgeführt.");
     }
