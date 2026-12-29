@@ -53,6 +53,17 @@ Suggested policy:
 
 Paper Anti-Xray is the part that makes ores appear as ordinary stone/deepslate to clients until legitimately exposed. It avoids client-specific fake-world logic and is the recommended Geyser-friendly path. Verify with a Java and Bedrock client after each Paper update.
 
+## Region protection
+
+Administrators can create persistent cuboid regions using block coordinates in the format `x,y,z`. Both coordinates are interpreted in the command sender's current world.
+
+- `/protect <x,y,z> <x,y,z>` — protects the cuboid: players cannot break or place blocks there and players inside take no damage. Trapdoors cannot be opened or closed; normal doors remain usable.
+- `/setwall <x,y,z> <x,y,z>` — creates an invisible movement barrier over the cuboid. Players cannot enter it and are pushed back at the boundary. The alias `/setwal` is also available.
+- Protected regions and walls are stored in `plugins/FunAC/regions.yml` and survive restarts.
+- `funac.protection.bypass` bypasses region protection and walls; `funac.admin` also bypasses them.
+
+Example: `/protect 100,60,-20 120,90,10`. The two corners can be entered in either order. Commands are intended for in-game administrators.
+
 ## Commands
 - `/funac status`
 - `/funac reload`
