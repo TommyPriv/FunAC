@@ -72,3 +72,12 @@ No automatic punishment is implemented. A violation is a suspicion signal, not p
 - Permissions: `funac.playerinfo` and `funac.commandhistory` (both OP by default).
 - Commands listed in `command-history.ignored-commands` are excluded to avoid collecting login credentials. Add any authentication/plugin command used on your server to this list before enabling history.
 - Data files: `plugins/FunAC/audit.db` and `ip-salt.key`. Keep both private and back them up together. Deleting the salt prevents old IP fingerprints from being compared.
+
+### Playerinfo status colors
+
+`/playerinfo <name>` colors linked accounts by status:
+- **Red** — currently banned in the server's Bukkit/Paper name ban list.
+- **Yellow** — manually marked as suspicious in `player-info.suspicious-accounts` in `config.yml`.
+- **Gray** — no ban and no manual suspicious flag.
+
+A ban always takes priority over the suspicious list. Suspicion is intentionally a staff decision rather than an automatic accusation based only on a shared IP.
