@@ -14,6 +14,37 @@ Floodgate is optional. When its API is present, FunAC detects Floodgate players 
 ## Anti-Xray (important)
 FunAC deliberately does **not** replace real blocks or send fake block states itself. The safe and performant solution is Paper's native Anti-Xray engine, which obfuscates block data sent to clients without changing the world. Enable Paper Anti-Xray in the server configuration, use engine mode 2, and configure hidden ore blocks plus stone/deepslate replacement blocks for the Overworld and Nether. The exact YAML schema can differ between Paper builds; copy the current schema from the generated `config/paper-world-defaults.yml` for your installed Paper build. Then restart the server. Do not install two packet obfuscators at once.
 
+Example configuration shape (merge these values into the generated Paper world defaults; keep other existing settings):
+```yaml
+anticheat:
+  anti-xray:
+    enabled: true
+    engine-mode: 2
+    # Keep the height appropriate for your world generation.
+    max-block-height:  Y
+    hidden-blocks:
+      - coal_ore
+      - deepslate_coal_ore
+      - copper_ore
+      - deepslate_copper_ore
+      - iron_ore
+      - deepslate_iron_ore
+      - gold_ore
+      - deepslate_gold_ore
+      - redstone_ore
+      - deepslate_redstone_ore
+      - lapis_ore
+      - deepslate_lapis_ore
+      - diamond_ore
+      - deepslate_diamond_ore
+      - emerald_ore
+      - deepslate_emerald_ore
+    replacement-blocks:
+      - stone
+      - deepslate
+```
+Replace `Y` with the maximum build height used by your Overworld. For Nether worlds, configure that world's Paper settings separately and include ancient debris, nether gold ore and nether quartz ore in `hidden-blocks`; use netherrack as the replacement palette. Paper's exact accepted list and nesting are defined by the generated config for the installed build, so retain its generated schema if it differs.
+
 Suggested policy:
 - Hide diamond, emerald, gold, iron, copper, coal, redstone, lapis, and ancient debris.
 - Include deepslate variants and Nether ores.
