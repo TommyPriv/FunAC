@@ -11,6 +11,13 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerCommandPreprocessEvent;
+import java.sql.SQLException;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.Deque;
+import java.util.Locale;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -27,14 +34,20 @@ public final class FunAC extends JavaPlugin implements Listener {
     private final Map<UUID, Integer> moveSamples = new ConcurrentHashMap<>();
     private final Map<UUID, Location> lastSafe = new ConcurrentHashMap<>();
     private String prefix;
+    private AuditStorage storage;
+    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm:ss").withZone(ZoneId.systemDefault());
 
     @Override public void onEnable() {
         saveDefaultConfig();
         saveResource("messages.yml", false);
         loadMessages();
+        try { storage = new AuditStorage(getDataFolder().toPath()); }
+        catch (Exception ex) { getLogger().severe("Audit-Datenbank konnte nicht geöffnet werden: " + ex.getMessage()); getServer().getPluginManager().disablePlugin(this); return; }
         Bukkit.getPluginManager().registerEvents(this, this);
         getLogger().info("FunAC aktiviert. Es werden keine automatischen Strafen ausgeführt.");
     }
+
+    @Override public void onDisable() { if (storage != null) try { storage.close(); } catch (SQLException ex) { getLogger().warning("Datenbankfehler beim Schließen: " + ex.getMessage()); } }
 
     private void loadMessages() {
         var cfg = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(
@@ -140,9 +153,52 @@ public final class FunAC extends JavaPlugin implements Listener {
         UUID id=e.getPlayer().getUniqueId(); violations.remove(id); lastPlace.remove(id);
         clickSamples.remove(id); moveSamples.remove(id); lastSafe.remove(id);
     }
-    @EventHandler public void onJoin(PlayerJoinEvent e) { moveSamples.put(e.getPlayer().getUniqueId(),0); }
+    @EventHandler public void onJoin(PlayerJoinEvent e) { moveSamples.put(e.getPlayer().getUniqueId(),0); try { storage.recordJoin(e.getPlayer()); } catch (SQLException ex) { getLogger().warning("Spielerlogin konnte nicht gespeichert werden: " + ex.getMessage()); } }
+
+    @EventHandler public void onCommand(PlayerCommandPreprocessEvent e) {
+        if (!getConfig().getBoolean("command-history.enabled", true)) return;
+        String raw=e.getMessage().trim(); if (raw.length()>256) return;
+        String root=raw.substring(1).split("\\s+",2)[0].toLowerCase(Locale.ROOT);
+        if (getConfig().getStringList("command-history.ignored-commands").stream().map(x->x.toLowerCase(Locale.ROOT)).anyMatch(root::equals)) return;
+        try { storage.recordCommand(e.getPlayer(),raw); } catch(SQLException ex) { getLogger().warning("Command konnte nicht protokolliert werden: "+ex.getMessage()); }
+    }
+
+    private void playerInfo(CommandSender sender,String name) {
+        try {
+            var accounts=storage.linkedAccounts(name);
+            if(accounts.isEmpty()) { sender.sendMessage("§cKeine gespeicherte IP-Zuordnung für "+name+"."); return; }
+            sender.sendMessage("§bFun§3AC §8» §fAccount-Verbindungen für §b"+name+"§f:");
+            int shown=0;
+            for(var account:accounts) if(!account.name().equalsIgnoreCase(name)) { sender.sendMessage("§7- §f"+account.name()+" §8(zuletzt: "+TIME.format(Instant.ofEpochMilli(account.lastSeen()))+")"); shown++; }
+            if(shown==0) sender.sendMessage("§7Keine weiteren Accounts mit derselben gespeicherten IP gefunden.");
+            sender.sendMessage("§8IP-Adressen werden weder angezeigt noch im Klartext gespeichert.");
+        } catch(SQLException ex) { sender.sendMessage("§cSpielerdaten konnten nicht geladen werden."); getLogger().warning(ex.getMessage()); }
+    }
+
+    private void commandHistory(CommandSender sender,String name,int page) {
+        if(page<1) { sender.sendMessage("§cSeite muss mindestens 1 sein."); return; }
+        try {
+            int total=storage.commandCount(name), pages=Math.max(1,(int)Math.ceil(total/10.0));
+            if(total==0) { sender.sendMessage("§cKeine Command-Historie für "+name+" gefunden."); return; }
+            if(page>pages) { sender.sendMessage("§cSeite nicht vorhanden. Seiten: 1-"+pages); return; }
+            sender.sendMessage("§bFun§3AC §8» §fCommand-Historie §b"+name+" §7(Seite "+page+"/"+pages+")");
+            for(var entry:storage.commands(name,page)) sender.sendMessage("§8["+TIME.format(Instant.ofEpochMilli(entry.timestamp()))+"] §f"+entry.command());
+            sender.sendMessage("§7Einträge: "+total+" | Nächste: /commandhistory "+name+" "+Math.min(pages,page+1)+(page>1?" | Vorherige: /commandhistory "+name+" "+(page-1):""));
+        } catch(SQLException ex) { sender.sendMessage("§cCommand-Historie konnte nicht geladen werden."); getLogger().warning(ex.getMessage()); }
+    }
 
     @Override public boolean onCommand(CommandSender sender,Command command,String label,String[] args) {
+        if(command.getName().equalsIgnoreCase("playerinfo")) {
+            if(!sender.hasPermission("funac.playerinfo")) { sender.sendMessage("§cDazu hast du keine Berechtigung."); return true; }
+            if(args.length!=1) { sender.sendMessage("§7Verwendung: /playerinfo <Name>"); return true; }
+            playerInfo(sender,args[0]); return true;
+        }
+        if(command.getName().equalsIgnoreCase("commandhistory")) {
+            if(!sender.hasPermission("funac.commandhistory")) { sender.sendMessage("§cDazu hast du keine Berechtigung."); return true; }
+            if(args.length<1 || args.length>2) { sender.sendMessage("§7Verwendung: /commandhistory <Name> [Seite]"); return true; }
+            int page=1; if(args.length==2) try { page=Integer.parseInt(args[1]); } catch(NumberFormatException ex) { sender.sendMessage("§cSeite muss eine Zahl sein."); return true; }
+            commandHistory(sender,args[0],page); return true;
+        }
         if(!command.getName().equalsIgnoreCase("funac")) return false;
         if(!sender.hasPermission("funac.admin")) { sender.sendMessage("§cDazu hast du keine Berechtigung."); return true; }
         if(args.length==1 && args[0].equalsIgnoreCase("reload")) {
