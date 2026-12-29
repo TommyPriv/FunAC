@@ -1,0 +1,49 @@
+# FunAC - conservative defaults. Checks report; they never punish automatically.
+general:
+  alerts: true
+  log-to-console: true
+  notify-staff-on-join: false
+  # Bedrock players are deliberately excluded from movement/reach heuristics by default.
+  bedrock-detection:
+    enabled: true
+    exempt-from-movement-checks: true
+    exempt-from-reach-check: true
+checks:
+  movement:
+    enabled: true
+    # Generous limits; packet/vehicle/teleport states are ignored.
+    max-horizontal-speed: 0.92
+    max-vertical-speed: 1.65
+    minimum-samples: 4
+    violation-threshold: 5
+    setback: false
+  reach:
+    enabled: true
+    max-distance: 3.65
+    violation-threshold: 3
+  fast-place:
+    enabled: true
+    minimum-interval-ms: 75
+    violation-threshold: 8
+  # Click-rate detection intentionally disabled by default: legitimate mice and Bedrock input vary.
+  autoclicker:
+    enabled: false
+    max-cps: 22
+    sample-size: 30
+    violation-threshold: 8
+  scaffold:
+    enabled: false
+    # Experimental heuristic; keep disabled until tuned for your server.
+    violation-threshold: 10
+alerts:
+  cooldown-ms: 2500
+  include-ping: true
+  include-world: true
+anti-xray:
+  # Paper's built-in engine is the recommended implementation. FunAC does not fake world blocks.
+  enabled: true
+  mode: paper-engine-mode-2
+  note: "Configure the Paper server settings as described in README.md; restart required."
+storage:
+  keep-violations-in-memory: true
+  max-history-per-player: 100
