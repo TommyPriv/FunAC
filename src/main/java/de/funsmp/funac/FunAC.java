@@ -142,10 +142,12 @@ public final class FunAC extends JavaPlugin implements Listener {
         String key=p.getUniqueId()+":"+check;
         Long prev=lastAlert.put(key,now);
         if(prev!=null && now-prev<getConfig().getLong("alerts.cooldown-ms",2500)) return;
-        String line=prefix+ "§e"+p.getName()+" §7möglicher Verstoß: §b"+check+" §7(VL "+vl+", Ping "+p.getPing()+"ms, Welt "+p.getWorld().getName()+")";
-        if(getConfig().getBoolean("general.alerts",true))
-            Bukkit.getOnlinePlayers().stream().filter(x->x.hasPermission("funac.alerts")||x.hasPermission("funac.admin")).forEach(x->x.sendMessage(line));
-        if(getConfig().getBoolean("general.log-to-console",true)) getLogger().warning(ChatColor.stripColor(line));
+        String line=prefix+"<yellow>"+p.getName()+"</yellow> <gray>möglicher Verstoß: <aqua>"+check+"</aqua> <gray>(VL "+vl+", Ping "+p.getPing()+"ms, Welt "+p.getWorld().getName()+")";
+        if(getConfig().getBoolean("general.alerts",true)) {
+            var component=net.kyori.adventure.text.minimessage.MiniMessage.miniMessage().deserialize(line);
+            Bukkit.getOnlinePlayers().stream().filter(x->x.hasPermission("funac.alerts")||x.hasPermission("funac.admin")).forEach(x->x.sendMessage(component));
+        }
+        if(getConfig().getBoolean("general.log-to-console",true)) getLogger().warning(p.getName()+" möglicher Verstoß: "+check+" (VL "+vl+")");
     }
     private final Map<String,Long> lastAlert=new ConcurrentHashMap<>();
 
