@@ -3,7 +3,6 @@ package de.funsmp.funac;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
-import org.bukkit.World;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -17,8 +16,6 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.util.Vector;
 
-import java.util.ArrayDeque;
-import java.util.Deque;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -116,7 +113,7 @@ public final class FunAC extends JavaPlugin implements Listener {
         if(previous==0) return;
         long interval=now-previous;
         if(interval<getConfig().getLong("checks.fast-place.minimum-interval-ms",75)) {
-            int vl=addViolation(p,"FastPlace");
+             int vl=violations.merge(p.getUniqueId(),1,Integer::sum);
             if(vl>=getConfig().getInt("checks.fast-place.violation-threshold",8)) alert(p,"FastPlace",vl);
         }
     }
