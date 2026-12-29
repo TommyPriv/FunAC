@@ -9,6 +9,15 @@ commands:
     description: FunAC administration and status
     usage: /funac [reload|status]
     permission: funac.admin
+  protect:
+    description: Creates a protected cuboid region
+    usage: /protect <x,y,z> <x,y,z>
+    permission: funac.admin
+  setwall:
+    description: Creates an invisible pushback wall cuboid
+    usage: /setwall <x,y,z> <x,y,z>
+    aliases: [setwal]
+    permission: funac.admin
   playerinfo:
     description: Shows accounts sharing a saved IP fingerprint
     usage: /playerinfo <name>
@@ -28,4 +37,6 @@ permissions:
   funac.playerinfo:
     default: op
   funac.commandhistory:
+    default: op
+  funac.protection.bypass:
     default: op
