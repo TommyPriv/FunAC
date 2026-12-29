@@ -21,7 +21,7 @@ anticheat:
     enabled: true
     engine-mode: 2
     # Keep the height appropriate for your world generation.
-    max-block-height:  Y
+    max-block-height: 320
     hidden-blocks:
       - coal_ore
       - deepslate_coal_ore
