@@ -113,11 +113,12 @@ public final class RegionProtection implements Listener {
         if (event.getTo() == null || bypass(event.getPlayer())
                 || event.getFrom().getWorld() != event.getTo().getWorld()) return;
         if (!wallAt(event.getFrom()) && wallAt(event.getTo())) {
+            var attempted = event.getTo().toVector().subtract(event.getFrom().toVector());
             event.setTo(event.getFrom().clone());
-            var direction = event.getTo().toVector().subtract(event.getFrom().toVector());
-            // The move is cancelled at the boundary; no packet-level block or fake block is created.
-            event.getPlayer().setVelocity(direction.lengthSquared() > 0.0001
-                    ? direction.normalize().multiply(-0.25) : event.getPlayer().getVelocity().zero());
+            // The move is cancelled at the boundary and the player receives a small push backwards.
+            if (attempted.lengthSquared() > 0.0001) {
+                event.getPlayer().setVelocity(attempted.normalize().multiply(-0.25));
+            }
         }
     }
 
