@@ -64,6 +64,15 @@ Administrators can create persistent cuboid regions using block coordinates in t
 
 Example: `/protect 100,60,-20 120,90,10`. The two corners can be entered in either order. Commands are intended for in-game administrators.
 
+## Player teleport requests
+
+- `/tpa <player>` — asks to teleport to an online player.
+- `/tpaccept` — accepts the incoming request and teleports the requester to you.
+- `/tpdeny` — rejects the incoming request.
+- `/tpcancel` — withdraws your outgoing request.
+- Requests expire after 60 seconds by default; the sender has a 5-second cooldown. Both values and the feature toggle are configurable under `tpa` in `config.yml`.
+- Commands work for Java and Geyser/Floodgate players through the normal server command system.
+
 ## Commands
 - `/funac status`
 - `/funac reload`
