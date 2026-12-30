@@ -5,18 +5,6 @@ api-version: '26.4.1'
 authors: [FunSMP]
 description: Conservative anti-cheat with Geyser/Floodgate-aware exemptions.
 commands:
-  tpa:
-    description: Sends a teleport request to another player
-    usage: /tpa <player>
-  tpaccept:
-    description: Accepts an incoming teleport request
-    usage: /tpaccept
-  tpdeny:
-    description: Denies an incoming teleport request
-    usage: /tpdeny
-  tpcancel:
-    description: Cancels your outgoing teleport request
-    usage: /tpcancel
   funac:
     description: FunAC administration and status
     usage: /funac [reload|status]

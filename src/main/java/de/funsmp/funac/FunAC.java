@@ -22,7 +22,6 @@ import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.util.Vector;
-import org.bukkit.scheduler.BukkitTask;
 
 import java.util.Map;
 import java.util.UUID;
@@ -37,9 +36,6 @@ public final class FunAC extends JavaPlugin implements Listener {
     private String prefix;
     private AuditStorage storage;
     private RegionProtection regionProtection;
-    private final Map<UUID, TpaRequest> tpaRequests = new ConcurrentHashMap<>();
-    private final Map<UUID, UUID> outgoingTpa = new ConcurrentHashMap<>();
-    private final Map<UUID, Long> tpaCooldowns = new ConcurrentHashMap<>();
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm:ss").withZone(ZoneId.systemDefault());
 
     @Override public void onEnable() {
@@ -165,162 +161,6 @@ public final class FunAC extends JavaPlugin implements Listener {
     @EventHandler public void onQuit(PlayerQuitEvent e) {
         UUID id=e.getPlayer().getUniqueId(); violations.remove(id); lastPlace.remove(id);
         clickSamples.remove(id); moveSamples.remove(id); lastSafe.remove(id);
-        cancelTpaFor(id);
-        tpaCooldowns.remove(id);
-    }
-
-    private record TpaRequest(UUID requester, long createdAt, BukkitTask expiryTask) {}
-
-    private boolean tpaEnabled() {
-        return getConfig().getBoolean("tpa.enabled", true);
-    }
-
-    private void sendTpaMessage(Player player, String message) {
-        player.sendMessage("§fFun§bAC §8» §f" + message);
-    }
-
-    private void cancelTpaFor(UUID playerId) {
-        UUID targetId = outgoingTpa.remove(playerId);
-        if (targetId != null) {
-            TpaRequest request = tpaRequests.get(targetId);
-            if (request != null && request.requester().equals(playerId)) {
-                tpaRequests.remove(targetId, request);
-                request.expiryTask().cancel();
-                Player target = Bukkit.getPlayer(targetId);
-                if (target != null) sendTpaMessage(target, "Die Teleport-Anfrage wurde abgebrochen, da der Spieler offline gegangen ist.");
-            }
-        }
-        TpaRequest incoming = tpaRequests.remove(playerId);
-        if (incoming != null) {
-            incoming.expiryTask().cancel();
-            outgoingTpa.remove(incoming.requester(), playerId);
-            Player requester = Bukkit.getPlayer(incoming.requester());
-            if (requester != null) sendTpaMessage(requester, "Deine Teleport-Anfrage wurde abgebrochen, da der Empfänger offline gegangen ist.");
-        }
-    }
-
-    private boolean handleTpa(CommandSender sender, Command command, String[] args) {
-        if (!(sender instanceof Player player)) {
-            sender.sendMessage("§cDieser Befehl kann nur von Spielern verwendet werden.");
-            return true;
-        }
-        if (!tpaEnabled()) {
-            sendTpaMessage(player, "Teleport-Anfragen sind derzeit deaktiviert.");
-            return true;
-        }
-        String name = command.getName().toLowerCase(Locale.ROOT);
-        UUID id = player.getUniqueId();
-        if (name.equals("tpa")) {
-            if (args.length != 1) {
-                sendTpaMessage(player, "Verwendung: /tpa <Spieler>");
-                return true;
-            }
-            Player target = Bukkit.getPlayerExact(args[0]);
-            if (target == null) {
-                sendTpaMessage(player, "Dieser Spieler ist nicht online.");
-                return true;
-            }
-            if (target.equals(player)) {
-                sendTpaMessage(player, "Du kannst keine Anfrage an dich selbst senden.");
-                return true;
-            }
-            long now = System.currentTimeMillis();
-            long cooldown = getConfig().getLong("tpa.cooldown-seconds", 5) * 1000L;
-            long last = tpaCooldowns.getOrDefault(id, 0L);
-            if (now - last < cooldown) {
-                long remaining = Math.max(1, (cooldown - (now - last) + 999) / 1000);
-                sendTpaMessage(player, "Bitte warte noch " + remaining + " Sekunden.");
-                return true;
-            }
-            cancelOutgoingTpa(id);
-            TpaRequest old = tpaRequests.remove(target.getUniqueId());
-            if (old != null) {
-                old.expiryTask().cancel();
-                outgoingTpa.remove(old.requester(), target.getUniqueId());
-                Player oldRequester = Bukkit.getPlayer(old.requester());
-                if (oldRequester != null) sendTpaMessage(oldRequester, "Deine Anfrage wurde durch eine neue Anfrage ersetzt.");
-            }
-            long timeout = Math.max(5, getConfig().getLong("tpa.timeout-seconds", 60));
-            BukkitTask task = Bukkit.getScheduler().runTaskLater(this, () -> {
-                TpaRequest request = tpaRequests.get(target.getUniqueId());
-                if (request != null && request.requester().equals(id)) {
-                    tpaRequests.remove(target.getUniqueId(), request);
-                    outgoingTpa.remove(id, target.getUniqueId());
-                    Player requester = Bukkit.getPlayer(id);
-                    if (requester != null) sendTpaMessage(requester, "Deine Teleport-Anfrage an " + target.getName() + " ist abgelaufen.");
-                    Player recipient = Bukkit.getPlayer(target.getUniqueId());
-                    if (recipient != null) sendTpaMessage(recipient, "Die Teleport-Anfrage von " + player.getName() + " ist abgelaufen.");
-                }
-            }, timeout * 20L);
-            tpaRequests.put(target.getUniqueId(), new TpaRequest(id, now, task));
-            outgoingTpa.put(id, target.getUniqueId());
-            tpaCooldowns.put(id, now);
-            sendTpaMessage(player, "Teleport-Anfrage an " + target.getName() + " gesendet.");
-            sendTpaMessage(target, player.getName() + " möchte sich zu dir teleportieren. Nutze §a/tpaccept§f oder §c/tpdeny§f. Ablauf in " + timeout + " Sekunden.");
-            return true;
-        }
-        if (name.equals("tpaccept") || name.equals("tpdeny")) {
-            if (args.length > 1) {
-                sendTpaMessage(player, "Verwendung: /" + name);
-                return true;
-            }
-            TpaRequest request = tpaRequests.remove(id);
-            if (request == null) {
-                sendTpaMessage(player, "Du hast keine offene Teleport-Anfrage.");
-                return true;
-            }
-            request.expiryTask().cancel();
-            outgoingTpa.remove(request.requester(), id);
-            Player requester = Bukkit.getPlayer(request.requester());
-            if (requester == null) {
-                sendTpaMessage(player, "Der anfragende Spieler ist nicht mehr online.");
-                return true;
-            }
-            if (name.equals("tpdeny")) {
-                sendTpaMessage(player, "Teleport-Anfrage von " + requester.getName() + " abgelehnt.");
-                sendTpaMessage(requester, player.getName() + " hat deine Teleport-Anfrage abgelehnt.");
-                return true;
-            }
-            if (requester.teleport(player.getLocation())) {
-                sendTpaMessage(player, "Teleport-Anfrage von " + requester.getName() + " angenommen.");
-                sendTpaMessage(requester, "Du wurdest zu " + player.getName() + " teleportiert.");
-            } else {
-                sendTpaMessage(player, "Teleportation fehlgeschlagen.");
-                sendTpaMessage(requester, "Teleportation fehlgeschlagen.");
-            }
-            return true;
-        }
-        if (name.equals("tpcancel")) {
-            if (args.length != 0) {
-                sendTpaMessage(player, "Verwendung: /tpcancel");
-                return true;
-            }
-            UUID targetId = outgoingTpa.remove(id);
-            if (targetId == null) {
-                sendTpaMessage(player, "Du hast keine offene Teleport-Anfrage.");
-                return true;
-            }
-            TpaRequest request = tpaRequests.get(targetId);
-            if (request != null && request.requester().equals(id)) {
-                tpaRequests.remove(targetId, request);
-                request.expiryTask().cancel();
-                Player target = Bukkit.getPlayer(targetId);
-                if (target != null) sendTpaMessage(target, player.getName() + " hat die Teleport-Anfrage zurückgezogen.");
-            }
-            sendTpaMessage(player, "Teleport-Anfrage zurückgezogen.");
-            return true;
-        }
-        return false;
-    }
-
-    private void cancelOutgoingTpa(UUID requesterId) {
-        UUID targetId = outgoingTpa.remove(requesterId);
-        if (targetId == null) return;
-        TpaRequest request = tpaRequests.get(targetId);
-        if (request != null && request.requester().equals(requesterId)) {
-            tpaRequests.remove(targetId, request);
-            request.expiryTask().cancel();
-        }
     }
     @EventHandler public void onJoin(PlayerJoinEvent e) { moveSamples.put(e.getPlayer().getUniqueId(),0); try { storage.recordJoin(e.getPlayer()); } catch (SQLException ex) { getLogger().warning("Spielerlogin konnte nicht gespeichert werden: " + ex.getMessage()); } }
 
@@ -369,10 +209,6 @@ public final class FunAC extends JavaPlugin implements Listener {
     }
 
     @Override public boolean onCommand(CommandSender sender,Command command,String label,String[] args) {
-        if (command.getName().equalsIgnoreCase("tpa") || command.getName().equalsIgnoreCase("tpaccept")
-                || command.getName().equalsIgnoreCase("tpdeny") || command.getName().equalsIgnoreCase("tpcancel")) {
-            return handleTpa(sender, command, args);
-        }
         if (command.getName().equalsIgnoreCase("protect") || command.getName().equalsIgnoreCase("setwall")) {
             if (!sender.hasPermission("funac.admin")) {
                 sender.sendMessage("§cDazu hast du keine Berechtigung.");

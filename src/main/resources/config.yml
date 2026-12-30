@@ -69,9 +69,3 @@ player-info:
   # Accounts in this list are shown yellow unless the account is banned (red has priority).
   # Use exact Minecraft account names; matching is case-insensitive.
   suspicious-accounts: []
-
-# Player teleport requests
-tpa:
-  enabled: true
-  timeout-seconds: 60
-  cooldown-seconds: 5
